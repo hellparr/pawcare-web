@@ -12,11 +12,20 @@ services:
       - "3306:3306"
     volumes:
       - pawcare_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot123"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
   app:
     build: .
     container_name: pawcare-app
+    restart: on-failure
     depends_on:
-      - mysql
+      mysql:
+        condition: service_healthy
     ports:
       - "8080:8080"
     environment:
@@ -24,5 +33,6 @@ services:
       DB_USERNAME: pawcare
       DB_PASSWORD: pawcare123
       PORT: 8080
+
 volumes:
   pawcare_mysql:
