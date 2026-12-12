@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Panel veterinario | PawCare</title>
+  <link rel="stylesheet" href="/css/pawcare.css">
+</head>
+<body th:data-open-modal="${openModal}">
+<header th:replace="~{fragments/layout :: nav(${user}, 'vet')}"></header>
+
+<main class="dashboard">
+  <div class="dash-head">
+    <span class="eyebrow">PANEL VETERINARIO</span>
+    <h1>Hola, <span th:text="${user.fullName}"></span> 🩺</h1>
+    <p th:text="${'Tarjeta profesional ' + profile.licenseNumber + (profile.specialty != null ? ' · ' + profile.specialty : '')}"></p>
+  </div>
+
+  <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+  <!-- Cuenta aún sin aprobar: solo ve el estado de su solicitud -->
+  <section class="panel review-state" th:unless="${profile.approved}">
+    <span class="status" th:classappend="${'status-' + #strings.toLowerCase(profile.status.name())}" th:text="${profile.status.label}"></span>
+    <th:block th:if="${profile.status.name() == 'PENDIENTE'}">
+      <h2>Estamos revisando tus documentos</h2>
+      <p>Un administrador de PawCare validará tu información profesional. Cuando tu cuenta sea aprobada
+        aparecerás en la lista de veterinarios y empezarás a recibir solicitudes de citas aquí.</p>
+    </th:block>
+    <th:block th:if="${profile.status.name() == 'RECHAZADO'}">
+      <h2>Tu solicitud no fue aprobada</h2>
+      <p th:if="${profile.reviewNote}" th:text="${'Motivo: ' + profile.reviewNote}"></p>
+      <p>Si crees que es un error, comunícate con el equipo de PawCare.</p>
+    </th:block>
+  </section>
+
+  <th:block th:if="${profile.approved}">
+    <div class="stats">
+      <div class="stat"><b th:text="${#lists.size(requests)}"></b><span>Solicitudes pendientes</span></div>
+      <div class="stat"><b th:text="${#lists.size(confirmed)}"></b><span>Citas confirmadas</span></div>
+      <div class="stat"><b th:text="${#lists.size(toClose)}"></b><span>Por cerrar</span></div>
+    </div>
+
+    <section class="panel">
+      <h2>Solicitudes pendientes</h2>
+      <p class="panel-sub">Confirma o rechaza las citas que te han solicitado.</p>
+      <div th:if="${#lists.isEmpty(requests)}" class="empty">No tienes solicitudes nuevas.</div>
+      <div class="appt-list">
+        <article class="appt" th:each="a : ${requests}">
+          <th:block th:replace="~{::appt-detail(${a})}"></th:block>
+          <div class="appt-side">
+            <th:block th:replace="~{::appt-when(${a})}"></th:block>
+            <div class="appt-actions">
+              <form method="post" th:action="@{/vet/citas/{id}/confirmar(id=${a.id})}"><button class="btn btn-sm">Confirmar</button></form>
+              <button type="button" class="btn btn-outline btn-sm" data-modal-open="reject-modal"
+                      th:attr="data-form-action=@{/vet/citas/{id}/rechazar(id=${a.id})},data-modal-context=${'Cita de ' + a.pet.name + ' (' + a.owner.fullName + ')'}">Rechazar</button>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel" th:unless="${#lists.isEmpty(toClose)}">
+      <h2>Por cerrar</h2>
+      <p class="panel-sub">Citas confirmadas que ya pasaron. Márcalas como atendidas.</p>
+      <div class="appt-list">
+        <article class="appt" th:each="a : ${toClose}">
+          <th:block th:replace="~{::appt-detail(${a})}"></th:block>
+          <div class="appt-side">
+            <th:block th:replace="~{::appt-when(${a})}"></th:block>
+            <form method="post" th:action="@{/vet/citas/{id}/atendida(id=${a.id})}"><button class="btn btn-sm">Marcar atendida</button></form>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Próximas citas confirmadas</h2>
+      <div th:if="${#lists.isEmpty(confirmed)}" class="empty">No tienes citas confirmadas próximamente.</div>
+      <div class="appt-list">
+        <article class="appt" th:each="a : ${confirmed}">
+          <th:block th:replace="~{::appt-detail(${a})}"></th:block>
+          <div class="appt-side">
+            <th:block th:replace="~{::appt-when(${a})}"></th:block>
+            <form th:if="${a.attendable}" method="post" th:action="@{/vet/citas/{id}/atendida(id=${a.id})}"><button class="btn btn-sm">Marcar atendida</button></form>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Historial</h2>
+      <div th:if="${#lists.isEmpty(history)}" class="empty">Aquí verás las citas atendidas, canceladas o rechazadas.</div>
+      <div class="appt-list">
+        <article class="appt is-past" th:each="a : ${history}">
+          <th:block th:replace="~{::appt-detail(${a})}"></th:block>
+          <div class="appt-side"><th:block th:replace="~{::appt-when(${a})}"></th:block></div>
+        </article>
+      </div>
+    </section>
+  </th:block>
+</main>
+
+<!-- Fragmentos locales: datos de la mascota y su dueño, y fecha de la cita -->
+<th:block th:if="false">
+  <th:block th:fragment="appt-detail(a)">
+    <img class="appt-photo" th:src="@{/mascotas/{id}/foto(id=${a.pet.id})}" th:alt="${'Foto de ' + a.pet.name}" loading="lazy">
+    <div class="appt-main">
+      <div class="appt-title">
+        <h3 th:text="${a.pet.name}"></h3>
+        <span class="status" th:classappend="${'status-' + #strings.toLowerCase(a.status.name())}"
+              th:text="${a.status.name() == 'PENDIENTE' and !a.upcoming ? 'Sin respuesta' : a.status.label}"></span>
+      </div>
+      <p class="appt-meta" th:text="${a.pet.species
+          + (a.pet.breed != null && !a.pet.breed.isBlank() ? ' · ' + a.pet.breed : '')
+          + (a.pet.sex != null ? ' · ' + a.pet.sex : '')
+          + (a.pet.ageLabel != null ? ' · ' + a.pet.ageLabel : '')
+          + (a.pet.weight != null ? ' · ' + #numbers.formatDecimal(a.pet.weight, 1, 'NONE', 1, 'COMMA') + ' kg' : '')}"></p>
+      <p class="appt-owner">Dueño: <b th:text="${a.owner.fullName}"></b> · <a th:href="${'mailto:' + a.owner.email}" th:text="${a.owner.email}"></a></p>
+      <p class="appt-reason" th:text="${a.reason}"></p>
+      <p class="appt-note" th:if="${a.vetNote}" th:text="${'Nota: ' + a.vetNote}"></p>
+    </div>
+  </th:block>
+  <div th:fragment="appt-when(a)" class="appt-when">
+    <b th:text="${#temporals.format(a.dateTime, 'EEE d MMM yyyy')}"></b>
+    <span th:text="${#temporals.format(a.dateTime, 'h:mm a')}"></span>
+  </div>
+</th:block>
+
+<th:block th:replace="~{fragments/modal :: modal('reject-modal', 'Rechazar solicitud', '', ~{::#reject-form})}">
+  <form id="reject-form" class="modal-form" method="post" th:action="@{/vet/citas/0/rechazar}">
+    <p class="span-2 modal-context" data-modal-context></p>
+    <label class="span-2">Mensaje para el dueño (opcional)
+      <textarea name="note" rows="3" maxlength="500" placeholder="Ej. No tengo disponibilidad ese día, por favor agenda otra fecha."></textarea>
+    </label>
+    <div class="modal-actions span-2">
+      <button type="button" class="btn btn-outline" data-modal-close>Volver</button>
+      <button type="submit" class="btn btn-danger">Rechazar cita</button>
+    </div>
+  </form>
+</th:block>
+
+<script src="/js/modal.js"></script>
+</body>
+</html>

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Barra superior de las páginas con sesión. active: 'dashboard' | 'citas' | 'vet' | 'admin' -->
+<header class="nav" th:fragment="nav(user, active)">
+  <a class="brand" href="/"><img src="/images/pawcare-logo.png" alt="PawCare"><span>PawCare</span></a>
+  <nav>
+    <th:block th:if="${user.role.name() == 'USER'}">
+      <a href="/dashboard" th:classappend="${active == 'dashboard'} ? 'is-active'">Mi panel</a>
+      <a href="/citas" th:classappend="${active == 'citas'} ? 'is-active'">Mis citas</a>
+    </th:block>
+    <a th:if="${user.vet}" href="/vet" class="is-active">Panel veterinario</a>
+    <a th:if="${user.admin}" href="/admin" class="is-active">Administración</a>
+  </nav>
+  <div class="userbar">
+    <span th:text="${user.fullName}"></span>
+    <span class="role-chip" th:text="${user.role.label}"></span>
+    <button type="button" class="link-button" data-modal-open="password-modal">Cambiar contraseña</button>
+    <form method="post" th:action="@{/logout}"><button class="link-button">Cerrar sesión</button></form>
+  </div>
+  <!-- El modal vive en la barra para estar en todas las páginas con sesión (requiere /js/modal.js) -->
+  <th:block th:replace="~{fragments/modal :: modal('password-modal', 'Cambiar contraseña', 'Usa mínimo 8 caracteres.', ~{fragments/layout :: password-form(${active})})}"></th:block>
+</header>
+
+<!-- returnTo: página a la que volver después de guardar ('dashboard' | 'citas' | 'vet' | 'admin') -->
+<form th:fragment="password-form(returnTo)" id="password-form" class="modal-form" method="post" th:action="@{/cuenta/contrasena}">
+  <input type="hidden" name="returnTo" th:value="${returnTo}">
+  <div class="alert error span-2" th:if="${error != null and openModal == 'password-modal'}" th:text="${error}"></div>
+  <label class="span-2">Contraseña actual<input type="password" name="currentPassword" autocomplete="current-password" required></label>
+  <label>Nueva contraseña<input type="password" name="newPassword" minlength="8" autocomplete="new-password" required></label>
+  <label>Confirmar nueva contraseña<input type="password" name="confirmPassword" minlength="8" autocomplete="new-password" required></label>
+  <div class="modal-actions span-2">
+    <button type="button" class="btn btn-outline" data-modal-close>Cancelar</button>
+    <button type="submit" class="btn">Guardar contraseña</button>
+  </div>
+</form>
+
+<!-- Alertas de resultado (flash). Los errores de un modal se muestran dentro del modal, no aquí. -->
+<th:block th:fragment="alerts">
+  <div class="alert success" th:if="${success}" th:text="${success}"></div>
+  <div class="alert error" th:if="${error != null and openModal == null}" th:text="${error}"></div>
+</th:block>
+</body>
+</html>

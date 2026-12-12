@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mis citas | PawCare</title>
+  <link rel="stylesheet" href="/css/pawcare.css">
+</head>
+<body th:data-open-modal="${openModal}">
+<header th:replace="~{fragments/layout :: nav(${user}, 'citas')}"></header>
+
+<main class="dashboard">
+  <div class="dash-head dash-head-row">
+    <div>
+      <span class="eyebrow">MIS CITAS</span>
+      <h1>Citas de tus mascotas</h1>
+      <p>Revisa el estado de tus solicitudes y el historial de consultas.</p>
+    </div>
+    <button type="button" class="btn" data-modal-open="cita-modal">+ Agendar cita</button>
+  </div>
+
+  <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+  <section class="panel">
+    <h2>Próximas</h2>
+    <div th:if="${#lists.isEmpty(upcoming)}" class="empty">No tienes citas próximas.</div>
+    <div class="appt-list">
+      <article class="appt" th:each="a : ${upcoming}">
+        <img class="appt-photo" th:src="@{/mascotas/{id}/foto(id=${a.pet.id})}" th:alt="${'Foto de ' + a.pet.name}" loading="lazy">
+        <div class="appt-main">
+          <div class="appt-title">
+            <h3 th:text="${a.pet.name}"></h3>
+            <span class="status" th:classappend="${'status-' + #strings.toLowerCase(a.status.name())}" th:text="${a.status.label}"></span>
+          </div>
+          <p class="appt-meta" th:text="${'Con ' + a.vet.fullName}"></p>
+          <p class="appt-reason" th:text="${a.reason}"></p>
+          <p class="appt-note" th:if="${a.vetNote}" th:text="${'Nota del veterinario: ' + a.vetNote}"></p>
+        </div>
+        <div class="appt-side">
+          <div class="appt-when">
+            <b th:text="${#temporals.format(a.dateTime, 'EEE d MMM yyyy')}"></b>
+            <span th:text="${#temporals.format(a.dateTime, 'h:mm a')}"></span>
+          </div>
+          <form method="post" th:action="@{/citas/{id}/cancelar(id=${a.id})}" onsubmit="return confirm('¿Cancelar esta cita?')">
+            <button class="btn btn-outline btn-sm">Cancelar</button>
+          </form>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel" id="historial">
+    <h2>Historial</h2>
+    <div th:if="${#lists.isEmpty(history)}" class="empty">Aquí verás las citas pasadas, canceladas o rechazadas.</div>
+    <div class="appt-list">
+      <article class="appt is-past" th:each="a : ${history}">
+        <img class="appt-photo" th:src="@{/mascotas/{id}/foto(id=${a.pet.id})}" th:alt="${'Foto de ' + a.pet.name}" loading="lazy">
+        <div class="appt-main">
+          <div class="appt-title">
+            <h3 th:text="${a.pet.name}"></h3>
+            <span class="status" th:classappend="${'status-' + #strings.toLowerCase(a.status.name())}"
+                  th:text="${a.status.name() == 'PENDIENTE' ? 'Sin respuesta' : a.status.label}"></span>
+          </div>
+          <p class="appt-meta" th:text="${'Con ' + a.vet.fullName}"></p>
+          <p class="appt-reason" th:text="${a.reason}"></p>
+          <p class="appt-note" th:if="${a.vetNote}" th:text="${'Nota: ' + a.vetNote}"></p>
+        </div>
+        <div class="appt-side">
+          <div class="appt-when">
+            <b th:text="${#temporals.format(a.dateTime, 'EEE d MMM yyyy')}"></b>
+            <span th:text="${#temporals.format(a.dateTime, 'h:mm a')}"></span>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+</main>
+
+<th:block th:replace="~{fragments/modal :: modal('cita-modal', 'Agendar cita', 'El veterinario recibirá tu solicitud y la confirmará.', ~{fragments/cita :: cita-form('citas')})}"></th:block>
+
+<script src="/js/modal.js"></script>
+<script src="/js/datepicker.js"></script>
+</body>
+</html>

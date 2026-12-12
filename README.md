@@ -75,22 +75,32 @@ En producción NO uses estas credenciales. Configura variables de entorno.
 10. Pruebas con Postman/Selenium.
 11. Despliegue y documentación técnica/usuario.
 
-## 8. Despliegue en Render
-Render no ofrece Java como runtime nativo; para Java se recomienda desplegar mediante Docker.
+## 8. Despliegue gratis: Render (app) + TiDB Cloud Starter (base de datos)
+TiDB es compatible con MySQL, así que se usa el mismo driver.
 
-Pasos:
-1. Crear un repositorio GitHub y subir todo este proyecto.
-2. En Render: New > Web Service.
-3. Conectar el repositorio.
-4. Seleccionar runtime Docker.
-5. Crear/configurar la base de datos de producción y obtener su URL.
-6. En Environment Variables configurar `DB_URL`, `DB_USERNAME` y `DB_PASSWORD`.
-7. Deploy.
+### Base de datos (TiDB Cloud)
+1. Crear una cuenta en https://tidbcloud.com (el plan Starter no pide tarjeta).
+2. Crear una instancia **Starter** en AWS Oregon (`us-west-2`), la misma zona de Render.
+3. En el SQL Editor ejecutar: `CREATE DATABASE pawcare;`
+4. Abrir **Connect**, generar la contraseña y copiar host y usuario (el usuario tiene un prefijo, por ejemplo `abc123.root`).
 
-IMPORTANTE: Render soporta Docker, y los Web Services pueden desplegarse desde un repositorio Git. El servicio debe escuchar en el puerto indicado por `PORT`.
+### Aplicación (Render)
+1. Subir el proyecto a GitHub.
+2. En Render: **New > Blueprint** y elegir el repositorio (usa `render.yaml`).
+3. Completar las variables:
 
-## 9. Base de datos de producción
-La versión local usa MySQL. Para producción se puede mantener MySQL en un servicio externo compatible o adaptar la aplicación a PostgreSQL administrado. JPA permite que el modelo de entidades siga siendo el mismo, pero habría que cambiar el driver y la URL.
+| Variable | Valor |
+|---|---|
+| `DB_URL` | `jdbc:mysql://<host>:4000/pawcare?sslMode=VERIFY_IDENTITY&serverTimezone=UTC` |
+| `DB_USERNAME` | `<prefijo>.root` |
+| `DB_PASSWORD` | la contraseña generada en TiDB |
+
+`SPRING_PROFILES_ACTIVE=prod` ya viene definido en `render.yaml`.
+
+## 9. Límites del plan gratuito
+- Render apaga el servicio tras 15 minutos sin visitas y tarda cerca de un minuto en despertar. **Antes de una presentación, abrir la página unos minutos antes.**
+- TiDB Starter incluye 5 GiB de datos y 50 millones de Request Units al mes; al superarlos rechaza conexiones nuevas hasta el mes siguiente.
+- Las tablas se crean solas con `ddl-auto=update`, suficiente para un MVP. Antes de tener usuarios reales conviene pasar a migraciones con Flyway.
 
 ## 10. Seguridad
 Nunca subas contraseñas reales al repositorio. Usa variables de entorno/secretos. Las contraseñas de los usuarios no se guardan en texto plano: se codifican con BCrypt.

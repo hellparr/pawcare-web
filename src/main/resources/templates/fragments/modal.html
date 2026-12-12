@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Modal reutilizable. Uso:
+    <th:block th:replace="~{fragments/modal :: modal('mi-modal', 'Título', 'Subtítulo o null', ~{::#mi-contenido})}">
+      <div id="mi-contenido">...</div>
+    </th:block>
+  Se abre con cualquier elemento que tenga data-modal-open="mi-modal" (ver /js/modal.js).
+-->
+<dialog th:fragment="modal(id, title, subtitle, body)" class="modal" th:id="${id}" th:attr="aria-labelledby=${id + '-title'}">
+  <div class="modal-card">
+    <header class="modal-head">
+      <div>
+        <h2 th:id="${id + '-title'}" th:text="${title}">Título</h2>
+        <p th:if="${subtitle}" th:text="${subtitle}"></p>
+      </div>
+      <button type="button" class="modal-x" data-modal-close aria-label="Cerrar">&times;</button>
+    </header>
+    <div th:replace="${body}"></div>
+  </div>
+</dialog>
+</body>
+</html>
