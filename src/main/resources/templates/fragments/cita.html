@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Formulario para solicitar una cita, pensado para el modal reutilizable:
+    th:replace="~{fragments/modal :: modal('cita-modal', 'Agendar cita', '...', ~{fragments/cita :: cita-form('dashboard')})}"
+  returnTo: página a la que volver si hay un error ('dashboard' o 'citas').
+  Necesita en el modelo: pets, vets, slots.
+-->
+<form th:fragment="cita-form(returnTo)" id="cita-form" class="modal-form" method="post" th:action="@{/citas}">
+  <input type="hidden" name="returnTo" th:value="${returnTo}">
+  <div class="alert error span-2" th:if="${error != null and openModal == 'cita-modal'}" th:text="${error}"></div>
+
+  <div class="modal-soon span-2" th:if="${#lists.isEmpty(pets)}">
+    <span class="tile-icon">🐾</span>
+    <p>Primero registra una mascota para poder agendarle una cita.</p>
+    <div class="modal-actions">
+      <a class="btn" href="/dashboard" th:attr="data-modal-open=${returnTo == 'dashboard' ? 'pet-modal' : null}">Agregar mascota</a>
+    </div>
+  </div>
+
+  <div class="modal-soon span-2" th:if="${!#lists.isEmpty(pets) and #lists.isEmpty(vets)}">
+    <span class="tile-icon">🩺</span>
+    <p>Aún no hay veterinarios disponibles. Vuelve a intentarlo pronto.</p>
+    <div class="modal-actions"><button type="button" class="btn" data-modal-close>Entendido</button></div>
+  </div>
+
+  <th:block th:if="${!#lists.isEmpty(pets) and !#lists.isEmpty(vets)}">
+    <label>Mascota
+      <select name="petId" required>
+        <option th:each="p : ${pets}" th:value="${p.id}" th:text="${p.name + ' (' + p.species + ')'}"></option>
+      </select>
+    </label>
+    <label>Veterinario
+      <select name="vetId" required>
+        <option value="">Elige un veterinario</option>
+        <option th:each="v : ${vets}" th:value="${v.id}"
+                th:text="${v.user.fullName + (v.specialty != null ? ' · ' + v.specialty : '')}"></option>
+      </select>
+    </label>
+    <label>Fecha<input type="text" class="datepicker" data-range="future" name="date" placeholder="Selecciona una fecha" autocomplete="off" required></label>
+    <label>Hora
+      <select name="time" required>
+        <option value="">Elige una hora</option>
+        <option th:each="slot : ${slots}" th:value="${slot}" th:text="${slot}"></option>
+      </select>
+    </label>
+    <label class="span-2">Motivo de la consulta
+      <textarea name="reason" rows="3" maxlength="500" required placeholder="Ej. Control anual, vacunas, no quiere comer..."></textarea>
+    </label>
+    <div class="modal-actions span-2">
+      <button type="button" class="btn btn-outline" data-modal-close>Cancelar</button>
+      <button type="submit" class="btn">Solicitar cita</button>
+    </div>
+  </th:block>
+</form>
+</body>
+</html>

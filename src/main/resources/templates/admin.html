@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Administración | PawCare</title>
+  <link rel="stylesheet" href="/css/pawcare.css">
+</head>
+<body th:data-open-modal="${openModal}">
+<header th:replace="~{fragments/layout :: nav(${user}, 'admin')}"></header>
+
+<main class="dashboard">
+  <div class="dash-head">
+    <span class="eyebrow">ADMINISTRACIÓN</span>
+    <h1>Panel de control</h1>
+    <p>Aprueba veterinarios y gestiona las cuentas de PawCare.</p>
+  </div>
+
+  <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+  <div class="stats">
+    <div class="stat" th:classappend="${!#lists.isEmpty(pendingVets)} ? 'is-alert'">
+      <b th:text="${#lists.size(pendingVets)}"></b><span>Solicitudes de veterinarios</span>
+    </div>
+    <div class="stat"><b th:text="${vetCount}"></b><span>Veterinarios activos</span></div>
+    <div class="stat"><b th:text="${ownerCount}"></b><span>Propietarios</span></div>
+    <div class="stat"><b th:text="${blockedCount}"></b><span>Cuentas bloqueadas</span></div>
+  </div>
+
+  <section class="panel">
+    <h2>Solicitudes de veterinarios</h2>
+    <p class="panel-sub">Revisa los documentos antes de aprobar. Un veterinario aprobado aparece para agendar citas.</p>
+    <div th:if="${#lists.isEmpty(pendingVets)}" class="empty">No hay solicitudes pendientes.</div>
+    <div class="appt-list">
+      <article class="appt vet-request" th:each="v : ${pendingVets}">
+        <div class="appt-main">
+          <div class="appt-title">
+            <h3 th:text="${v.user.fullName}"></h3>
+            <span class="status status-pendiente" th:text="${v.status.label}"></span>
+          </div>
+          <p class="appt-meta">
+            <span th:text="${v.user.email}"></span> ·
+            Registrado el <span th:text="${#temporals.format(v.user.createdAt, 'd MMM yyyy')}"></span>
+          </p>
+          <p>Tarjeta profesional: <b th:text="${v.licenseNumber}"></b>
+            <th:block th:if="${v.specialty}"> · Especialidad: <b th:text="${v.specialty}"></b></th:block></p>
+          <ul class="doc-list">
+            <li th:each="d : ${documents.get(v.id)}">
+              <a th:href="@{/admin/documentos/{id}(id=${d.id})}" target="_blank" rel="noopener">
+                <span th:text="${d.contentType == 'application/pdf' ? '📄' : '🖼️'}"></span>
+                <span th:text="${d.fileName}"></span>
+              </a>
+              <small th:text="${d.sizeLabel}"></small>
+            </li>
+          </ul>
+        </div>
+        <div class="appt-side">
+          <div class="appt-actions">
+            <form method="post" th:action="@{/admin/veterinarios/{id}/aprobar(id=${v.id})}"><button class="btn btn-sm">Aprobar</button></form>
+            <button type="button" class="btn btn-outline btn-sm" data-modal-open="reject-modal"
+                    th:attr="data-form-action=@{/admin/veterinarios/{id}/rechazar(id=${v.id})},data-modal-context=${'Solicitud de ' + v.user.fullName}">Rechazar</button>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Cuentas</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Usuario</th><th>Rol</th><th>Registro</th><th>Estado</th><th></th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="u : ${users}" th:with="profile=${profiles.get(u.id)}">
+            <td><b th:text="${u.fullName}"></b><small th:text="${u.email}"></small></td>
+            <td>
+              <span th:text="${u.role.label}"></span>
+              <span th:if="${profile}" class="status" th:classappend="${'status-' + #strings.toLowerCase(profile.status.name())}"
+                    th:text="${profile.status.label}"></span>
+              <ul class="doc-list is-compact" th:if="${profile != null and documents.get(u.id) != null}">
+                <li th:each="d : ${documents.get(u.id)}">
+                  <a th:href="@{/admin/documentos/{id}(id=${d.id})}" target="_blank" rel="noopener" th:text="${d.fileName}"></a>
+                </li>
+              </ul>
+            </td>
+            <td th:text="${#temporals.format(u.createdAt, 'd MMM yyyy')}"></td>
+            <td><span class="status" th:classappend="${u.blocked ? 'status-bloqueada' : 'status-activa'}" th:text="${u.blocked ? 'Bloqueada' : 'Activa'}"></span></td>
+            <td class="row-actions">
+              <th:block th:if="${profile != null and profile.status.name() == 'RECHAZADO'}">
+                <form method="post" th:action="@{/admin/veterinarios/{id}/aprobar(id=${u.id})}"><button class="link-button">Aprobar</button></form>
+              </th:block>
+              <button th:if="${profile != null and profile.approved}" type="button" class="link-button" data-modal-open="reject-modal"
+                      th:attr="data-form-action=@{/admin/veterinarios/{id}/rechazar(id=${u.id})},data-modal-context=${'Revocar la aprobación de ' + u.fullName + '. Sus citas abiertas se cancelarán.'}">Revocar</button>
+              <th:block th:unless="${u.admin}">
+                <form th:unless="${u.blocked}" method="post" th:action="@{/admin/usuarios/{id}/bloquear(id=${u.id})}"
+                      onsubmit="return confirm('¿Bloquear esta cuenta? La persona no podrá iniciar sesión.')">
+                  <button class="link-button is-danger">Bloquear</button>
+                </form>
+                <form th:if="${u.blocked}" method="post" th:action="@{/admin/usuarios/{id}/desbloquear(id=${u.id})}">
+                  <button class="link-button">Desbloquear</button>
+                </form>
+              </th:block>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<th:block th:replace="~{fragments/modal :: modal('reject-modal', 'Rechazar veterinario', '', ~{::#reject-form})}">
+  <form id="reject-form" class="modal-form" method="post" th:action="@{/admin/veterinarios/0/rechazar}">
+    <p class="span-2 modal-context" data-modal-context></p>
+    <label class="span-2">Motivo (lo verá el veterinario)
+      <textarea name="note" rows="3" maxlength="500" placeholder="Ej. El documento adjunto no es legible."></textarea>
+    </label>
+    <div class="modal-actions span-2">
+      <button type="button" class="btn btn-outline" data-modal-close>Volver</button>
+      <button type="submit" class="btn btn-danger">Rechazar</button>
+    </div>
+  </form>
+</th:block>
+
+<script src="/js/modal.js"></script>
+</body>
+</html>

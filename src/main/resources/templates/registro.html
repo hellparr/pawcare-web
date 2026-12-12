@@ -1,1 +1,49 @@
-<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crear cuenta | PawCare</title><link rel="stylesheet" href="/css/pawcare.css"></head><body class="auth-page"><div class="auth-card"><a class="brand center" href="/"><img src="/images/pawcare-logo.png" alt="PawCare"><span>PawCare</span></a><h1>Crear tu cuenta</h1><p>Empieza a organizar la información de tus mascotas.</p><div class="alert error" th:if="${error}" th:text="${error}"></div><form method="post" th:action="@{/registro}"><label>Nombre completo<input type="text" name="fullName" minlength="2" required></label><label>Correo electrónico<input type="email" name="email" required></label><label>Contraseña<input type="password" name="password" minlength="8" required><small>Mínimo 8 caracteres.</small></label><button class="btn full" type="submit">Crear cuenta</button></form><p class="muted">¿Ya tienes cuenta? <a href="/login">Ingresar</a></p></div></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Crear cuenta | PawCare</title>
+  <link rel="stylesheet" href="/css/pawcare.css">
+</head>
+<body class="auth-page">
+<div class="auth-card">
+  <a class="brand center" href="/"><img src="/images/pawcare-logo.png" alt="PawCare"><span>PawCare</span></a>
+  <h1>Crear tu cuenta</h1>
+  <p>Empieza a organizar la información de tus mascotas.</p>
+  <div class="alert error" th:if="${error}" th:text="${error}"></div>
+  <form method="post" th:action="@{/registro}" enctype="multipart/form-data" data-register>
+    <div class="account-type" role="radiogroup" aria-label="Tipo de cuenta">
+      <label class="type-option">
+        <input type="radio" name="accountType" value="USER" checked>
+        <span><b>🐾 Propietario</b><small>Gestiono mis mascotas</small></span>
+      </label>
+      <label class="type-option">
+        <input type="radio" name="accountType" value="VET">
+        <span><b>🩺 Veterinario</b><small>Atiendo citas</small></span>
+      </label>
+    </div>
+    <label>Nombre completo<input type="text" name="fullName" minlength="2" required></label>
+    <label>Correo electrónico<input type="email" name="email" required></label>
+    <label>Contraseña<input type="password" name="password" minlength="8" required><small>Mínimo 8 caracteres.</small></label>
+
+    <!-- Deshabilitado (y oculto) mientras la cuenta sea de propietario: así sus campos no se validan ni se envían -->
+    <fieldset class="vet-fields" disabled data-vet-fields>
+      <legend>Datos profesionales</legend>
+      <p class="muted">Un administrador revisará tus documentos antes de activar tu cuenta para recibir citas.</p>
+      <label>Número de tarjeta profesional<input name="licenseNumber" maxlength="40" required></label>
+      <label>Especialidad<input name="specialty" maxlength="80" placeholder="Ej. Medicina general"></label>
+      <label>Documentos de soporte
+        <input type="file" name="documents" multiple required accept="application/pdf,image/jpeg,image/png" data-docs>
+        <small>Tarjeta profesional, diploma o certificado. PDF, JPG o PNG; máximo 3 archivos de 5 MB.</small>
+        <small class="field-error" data-docs-error hidden></small>
+      </label>
+    </fieldset>
+
+    <button class="btn full" type="submit">Crear cuenta</button>
+  </form>
+  <p class="muted">¿Ya tienes cuenta? <a href="/login">Ingresar</a></p>
+</div>
+<script src="/js/registro.js"></script>
+</body>
+</html>

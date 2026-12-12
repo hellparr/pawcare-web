@@ -1,1 +1,134 @@
-<!DOCTYPE html><html lang="es" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mi PawCare</title><link rel="stylesheet" href="/css/pawcare.css"></head><body><header class="nav"><a class="brand" href="/"><img src="/images/pawcare-logo.png" alt="PawCare"><span>PawCare</span></a><div class="userbar"><span th:text="${user.fullName}"></span><form method="post" th:action="@{/logout}"><button class="link-button">Cerrar sesión</button></form></div></header><main class="dashboard"><div class="dash-head"><div><span class="eyebrow">MI PAWCARE</span><h1>Hola, <span th:text="${user.fullName}"></span> 🐾</h1><p>Aquí podrás organizar la información de tus mascotas.</p></div></div><div class="alert success" th:if="${success}" th:text="${success}"></div><section class="dashboard-grid"><article class="panel"><div class="panel-head"><div><h2>Mis mascotas</h2><p>Agrega las mascotas que quieres gestionar.</p></div></div><div th:if="${#lists.isEmpty(pets)}" class="empty">Todavía no tienes mascotas registradas.</div><div class="pet-list"><div class="pet-row" th:each="pet : ${pets}"><div class="pet-icon" th:text="${pet.species == 'Gato' ? '🐱' : '🐶'}"></div><div><strong th:text="${pet.name}"></strong><span th:text="${pet.species + (pet.breed != null && !pet.breed.isBlank() ? ' · ' + pet.breed : '') + (pet.sex != null && !pet.sex.isBlank() ? ' · ' + pet.sex : '')}"></span><span th:if="${pet.birthDate != null}" th:text="${'Nació el ' + #temporals.format(pet.birthDate, 'dd/MM/yyyy')}"></span></div><div class="pet-weight" th:if="${pet.weight != null}" th:text="${pet.weight + ' kg'}"></div></div></div></article><article class="panel"><h2>Agregar mascota</h2><form class="compact-form" method="post" th:action="@{/mascotas}"><label>Nombre<input name="name" required></label><label>Especie<select name="species" required><option value="Perro">Perro</option><option value="Gato">Gato</option><option value="Otro">Otro</option></select></label><label>Raza<input name="breed"></label><label>Sexo<select name="sex"><option value="">Sin especificar</option><option value="Macho">Macho</option><option value="Hembra">Hembra</option></select></label><label>Fecha de nacimiento<input type="text" class="datepicker" name="birthDate" placeholder="Selecciona una fecha" autocomplete="off"></label><label>Peso (kg)<input name="weight" type="number" step="0.01" min="0"></label><label>Notas<textarea name="notes" rows="3"></textarea></label><button class="btn" type="submit">Guardar mascota</button></form></article></section><section class="coming"><h2>Próximamente</h2><div class="grid"><div class="feature"><b>🩺</b><h3>Salud</h3><p>Registros médicos y medicamentos.</p></div><div class="feature"><b>📅</b><h3>Citas</h3><p>Agenda y recordatorios.</p></div><div class="feature"><b>🥕</b><h3>Alimentación</h3><p>Plan de alimentación.</p></div></div></section></main><script src="/js/datepicker.js"></script></body></html>
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Mi PawCare</title>
+  <link rel="stylesheet" href="/css/pawcare.css">
+</head>
+<body th:data-open-modal="${openModal}">
+<header th:replace="~{fragments/layout :: nav(${user}, 'dashboard')}"></header>
+
+<main class="dashboard">
+  <div class="dash-head">
+    <span class="eyebrow">MI PAWCARE</span>
+    <h1>Hola, <span th:text="${user.fullName}"></span> 🐾</h1>
+    <p>Aquí podrás organizar la información de tus mascotas.</p>
+  </div>
+
+  <th:block th:replace="~{fragments/layout :: alerts}"></th:block>
+
+  <section class="dashboard-grid">
+    <article class="panel">
+      <div class="panel-head">
+        <div>
+          <h2>Mis mascotas</h2>
+          <p class="panel-sub" th:text="${#lists.isEmpty(pets) ? 'Agrega las mascotas que quieres gestionar.'
+              : (#lists.size(pets) == 1 ? 'Tienes 1 mascota registrada.' : 'Tienes ' + #lists.size(pets) + ' mascotas registradas.')}"></p>
+        </div>
+        <button type="button" class="btn" data-modal-open="pet-modal">+ Agregar mascota</button>
+      </div>
+
+      <div th:if="${#lists.isEmpty(pets)}" class="empty">
+        <img src="/images/pet-placeholder.svg" alt="">
+        <p>Todavía no tienes mascotas registradas.</p>
+        <button type="button" class="btn btn-outline" data-modal-open="pet-modal">Registrar mi primera mascota</button>
+      </div>
+
+      <div class="pet-grid" th:unless="${#lists.isEmpty(pets)}">
+        <article class="pet-card" th:each="pet : ${pets}">
+          <img class="pet-photo" th:src="@{/mascotas/{id}/foto(id=${pet.id})}" th:alt="${'Foto de ' + pet.name}" loading="lazy">
+          <div class="pet-info">
+            <div class="pet-title">
+              <h3 th:text="${pet.name}"></h3>
+              <span class="chip" th:if="${pet.sex}" th:text="${pet.sex}"></span>
+            </div>
+            <p class="pet-meta" th:text="${pet.species + (pet.breed != null && !pet.breed.isBlank() ? ' · ' + pet.breed : '')}"></p>
+            <dl class="pet-facts">
+              <div><dt>Edad</dt><dd th:text="${pet.ageLabel ?: 'Sin dato'}"></dd></div>
+              <div><dt>Peso</dt><dd th:text="${pet.weight != null ? #numbers.formatDecimal(pet.weight, 1, 'NONE', 1, 'COMMA') + ' kg' : 'Sin dato'}"></dd></div>
+            </dl>
+          </div>
+        </article>
+      </div>
+    </article>
+
+    <aside class="panel">
+      <h2>Accesos rápidos</h2>
+      <p class="panel-sub">Todo el cuidado de tus mascotas en un solo lugar.</p>
+      <a class="next-appt" th:if="${nextAppointment}" href="/citas">
+        <small>Próxima cita</small>
+        <b th:text="${nextAppointment.pet.name + ' con ' + nextAppointment.vet.fullName}"></b>
+        <span th:text="${#temporals.format(nextAppointment.dateTime, 'EEEE d ''de'' MMMM, h:mm a')}"></span>
+        <span class="status" th:classappend="${'status-' + #strings.toLowerCase(nextAppointment.status.name())}"
+              th:text="${nextAppointment.status.label}"></span>
+      </a>
+      <div class="tiles">
+        <button type="button" class="tile" data-modal-open="cita-modal">
+          <span class="tile-icon">📅</span>
+          <span><b>Agendar cita</b><small>Reserva una consulta</small></span>
+        </button>
+        <a class="tile" href="/citas">
+          <span class="tile-icon">🗓️</span>
+          <span><b>Mis citas</b><small>Citas agendadas</small></span>
+          <span class="badge is-count" th:if="${upcomingCount > 0}" th:text="${upcomingCount}"></span>
+        </a>
+        <a class="tile" href="/citas#historial">
+          <span class="tile-icon">🩺</span>
+          <span><b>Historial</b><small>Citas pasadas</small></span>
+        </a>
+        <div class="tile is-soon">
+          <span class="tile-icon">🥕</span>
+          <span><b>Alimentación</b><small>Plan de comidas</small></span>
+          <span class="badge">Pronto</span>
+        </div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<th:block th:replace="~{fragments/modal :: modal('pet-modal', 'Agregar mascota', 'Completa los datos básicos de tu mascota.', ~{::#pet-form})}">
+  <form id="pet-form" class="modal-form" method="post" enctype="multipart/form-data" th:action="@{/mascotas}">
+    <div class="alert error span-2" th:if="${error != null and openModal == 'pet-modal'}" th:text="${error}"></div>
+    <div class="photo-field span-2" data-photo-field>
+      <img class="photo-preview" src="/images/pet-placeholder.svg" alt="Vista previa de la foto" data-photo-preview>
+      <div>
+        <button type="button" class="btn btn-outline btn-sm" data-photo-pick>Subir foto</button>
+        <small>JPG, PNG, WebP o GIF. Opcional.</small>
+        <small class="field-error" data-photo-error hidden></small>
+      </div>
+      <input type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-photo-input hidden>
+    </div>
+    <label>Nombre<input name="name" required maxlength="80"></label>
+    <label>Especie
+      <select name="species" required>
+        <option value="Perro">Perro</option>
+        <option value="Gato">Gato</option>
+        <option value="Otro">Otro</option>
+      </select>
+    </label>
+    <label>Raza<input name="breed" maxlength="80"></label>
+    <label>Sexo
+      <select name="sex">
+        <option value="">Sin especificar</option>
+        <option value="Macho">Macho</option>
+        <option value="Hembra">Hembra</option>
+      </select>
+    </label>
+    <label>Fecha de nacimiento<input type="text" class="datepicker" name="birthDate" placeholder="Selecciona una fecha" autocomplete="off"></label>
+    <label>Peso (kg)<input name="weight" type="number" step="0.01" min="0"></label>
+    <label class="span-2">Notas<textarea name="notes" rows="3" maxlength="500"></textarea></label>
+    <div class="modal-actions span-2">
+      <button type="button" class="btn btn-outline" data-modal-close>Cancelar</button>
+      <button type="submit" class="btn">Guardar mascota</button>
+    </div>
+  </form>
+</th:block>
+
+<th:block th:replace="~{fragments/modal :: modal('cita-modal', 'Agendar cita', 'El veterinario recibirá tu solicitud y la confirmará.', ~{fragments/cita :: cita-form('dashboard')})}"></th:block>
+
+<script src="/js/modal.js"></script>
+<script src="/js/datepicker.js"></script>
+<script src="/js/photo-input.js"></script>
+</body>
+</html>

@@ -2,6 +2,7 @@ package com.pawcare.web.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.Period;
 
 @Entity
 @Table(name = "mascotas")
@@ -35,6 +36,13 @@ public class Pet {
     public void setBreed(String breed) { this.breed = breed; }
     public LocalDate getBirthDate() { return birthDate; }
     public void setBirthDate(LocalDate birthDate) { this.birthDate = birthDate; }
+    public String getAgeLabel() {
+        if (birthDate == null) return null;
+        Period age = Period.between(birthDate, LocalDate.now());
+        if (age.getYears() > 0) return age.getYears() + (age.getYears() == 1 ? " año" : " años");
+        if (age.getMonths() > 0) return age.getMonths() + (age.getMonths() == 1 ? " mes" : " meses");
+        return "Menos de 1 mes";
+    }
     public String getSex() { return sex; }
     public void setSex(String sex) { this.sex = sex; }
     public Double getWeight() { return weight; }
