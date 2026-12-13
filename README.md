@@ -94,6 +94,8 @@ TiDB es compatible con MySQL, así que se usa el mismo driver.
 | `DB_URL` | `jdbc:mysql://<host>:4000/pawcare?sslMode=VERIFY_IDENTITY&serverTimezone=UTC` |
 | `DB_USERNAME` | `<prefijo>.root` |
 | `DB_PASSWORD` | la contraseña generada en TiDB |
+| `ADMIN_EMAIL` | correo de la primera cuenta de administrador |
+| `ADMIN_PASSWORD` | contraseña propia y segura; sin ella no se crea el administrador |
 
 `SPRING_PROFILES_ACTIVE=prod` ya viene definido en `render.yaml`.
 
